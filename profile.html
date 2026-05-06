@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Student Profile | CampusConnect-BU</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600&display=swap" />
+  <script type="module" src="profile.js"></script>
+  <style>
+    :root {
+      --primary: #0047ab;
+      --secondary: #009ffd;
+      --glass: rgba(255, 255, 255, 0.15);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(-45deg, #d9e4f5, #f3f9ff, #e0efff, #ffffff);
+      background-size: 400% 400%;
+      animation: backgroundSlide 20s ease infinite;
+    }
+
+    @keyframes backgroundSlide {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .profile-container {
+      max-width: 550px;
+      margin: 60px auto;
+      padding: 35px 30px;
+      border-radius: 20px;
+      backdrop-filter: blur(16px) saturate(180%);
+      background-color: var(--glass);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.3);
+      animation: fadeIn 0.8s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(40px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h2 {
+      text-align: center;
+      color: var(--primary);
+      font-size: 28px;
+      margin-bottom: 25px;
+    }
+
+    .input-group {
+      position: relative;
+      margin: 20px 0;
+    }
+
+    .input-group input,
+    .input-group textarea {
+      width: 100%;
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      font-size: 16px;
+      outline: none;
+      transition: 0.3s;
+    }
+
+    .input-group input:focus,
+    .input-group textarea:focus {
+      border-color: var(--secondary);
+      background: white;
+    }
+
+    .input-group label {
+      position: absolute;
+      top: -10px;
+      left: 14px;
+      background: white;
+      padding: 0 6px;
+      font-size: 13px;
+      color: #333;
+      pointer-events: none;
+    }
+
+    input[disabled] {
+      background-color: #eee !important;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(45deg, var(--primary), var(--secondary));
+      color: white;
+      cursor: pointer;
+      transition: 0.3s ease-in-out;
+    }
+
+    button:hover {
+      filter: brightness(1.1);
+      transform: scale(1.02);
+    }
+
+    .success-message {
+      text-align: center;
+      margin-top: 20px;
+      color: #28a745;
+      font-weight: 600;
+      animation: popIn 0.4s ease;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.8); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @media (max-width: 600px) {
+      .profile-container {
+        margin: 40px 20px;
+        padding: 25px 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="profile-container">
+    <h2>🧑‍🎓 Student Profile</h2>
+    <div class="input-group">
+      <label for="fullName">Full Name</label>
+      <input type="text" id="fullName" required />
+    </div>
+    <div class="input-group">
+      <label for="email">Bennett Email ID</label>
+      <input type="email" id="email" disabled />
+    </div>
+    <div class="input-group">
+      <label for="enrollment">Enrollment Number</label>
+      <input type="text" id="enrollment" required />
+    </div>
+    <div class="input-group">
+      <label for="course">Course + Specialisation</label>
+      <input type="text" id="course" required />
+    </div>
+    <div class="input-group">
+      <label for="duration">Course Duration (e.g., 2024–28)</label>
+      <input type="text" id="duration" required />
+    </div>
+    <div class="input-group">
+      <label for="currentYear">Current Year (e.g., 2nd Year)</label>
+      <input type="text" id="currentYear" required />
+    </div>
+    <div class="input-group">
+      <label for="linkedin">LinkedIn Profile (optional)</label>
+      <input type="url" id="linkedin" />
+    </div>
+    <div class="input-group">
+      <label for="github">GitHub Profile (optional)</label>
+      <input type="url" id="github" />
+    </div>
+    <div class="input-group">
+      <label for="bio">A short thought or bio (optional)</label>
+      <textarea id="bio" rows="3"></textarea>
+    </div>
+    <button id="saveProfileBtn">💾 Save Profile</button>
+    <p class="success-message" id="successMsg"></p>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-app.js";
+    import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-database.js";
+
+    const firebaseConfig = {
+      databaseURL: "https://campusconnect-bu-default-rtdb.asia-southeast1.firebasedatabase.app"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // Save profile on click
+    document.getElementById("saveProfileBtn").addEventListener("click", async () => {
+      const fullName = document.getElementById("fullName").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const enrollment = document.getElementById("enrollment").value.trim();
+      const course = document.getElementById("course").value.trim();
+      const duration = document.getElementById("duration").value.trim();
+      const currentYear = document.getElementById("currentYear").value.trim();
+      const linkedin = document.getElementById("linkedin").value.trim();
+      const github = document.getElementById("github").value.trim();
+      const bio = document.getElementById("bio").value.trim();
+
+      if (!fullName || !enrollment || !course || !duration || !currentYear) {
+        alert("Please fill all required fields.");
+        return;
+      }
+
+      const userId = email.replace("@", "_").replace(/\./g, "_");
+      await set(ref(db, "profiles/" + userId), {
+        fullName, email, enrollment, course, duration, currentYear, linkedin, github, bio
+      });
+
+      const success = document.getElementById("successMsg");
+      success.textContent = "✅ Profile updated successfully!";
+      success.style.color = "#28a745";
+
+      localStorage.setItem("profileCompleted", "true");
+      localStorage.setItem("userProfile", JSON.stringify({ name: fullName }));
+      localStorage.setItem("justSavedProfile", "true");
+
+      setTimeout(() => {
+        success.textContent = "";
+        window.location.href = "index.html";
+      }, 1500);
+    });
+
+    // Autofill email from storage
+    window.addEventListener("DOMContentLoaded", () => {
+      const email = localStorage.getItem("bennett_email");
+      if (email) {
+        document.getElementById("email").value = email;
+      }
+    });
+  </script>
+</body>
+</html>

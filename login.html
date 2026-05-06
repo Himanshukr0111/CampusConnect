@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>CampusConnect-BU | Login</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body.login-bg {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      background: linear-gradient(135deg, #0052cc, #007bff);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Segoe UI', sans-serif;
+    }
+    .login-card {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(14px);
+      padding: 40px 30px;
+      border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+      width: 360px;
+      text-align: center;
+    }
+    .login-logo {
+      width: 150px;
+      margin-bottom: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 25px rgba(255, 255, 255, 0.2);
+    }
+    h2 {
+      color: #ffffff;
+      margin-bottom: 25px;
+      font-size: 18px;
+    }
+    input[type="email"],
+    input[type="text"] {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+      box-shadow: 0 0 0 2px #e0e0e0 inset;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      background: linear-gradient(to right, #0047ab, #00bfff);
+      border: none;
+      border-radius: 8px;
+      color: white;
+      font-weight: bold;
+      font-size: 15px;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+    button:hover {
+      transform: scale(1.02);
+    }
+    #message {
+      margin-top: 15px;
+      font-size: 14px;
+      color: #ffffff;
+    }
+    @media (max-width: 420px) {
+      .login-card {
+        width: 90%;
+        padding: 30px 20px;
+      }
+    }
+  </style>
+</head>
+<body class="login-bg">
+  <script>
+    // ✅ Auto-login if remembered
+    if (localStorage.getItem("signedIn") === "true") {
+      window.location.href = "index.html";
+    }
+  </script>
+
+  <div class="login-card">
+    <img src="campusconnect-bu-logo.png" alt="CampusConnect-BU Logo" class="login-logo">
+    <h2>Login with your Bennett Email</h2>
+
+    <input type="email" id="email" placeholder="Enter your @bennett.edu.in email" />
+    <input type="text" id="fullName" placeholder="Your Full Name" />
+    <input type="text" id="enrollment" placeholder="Your Enrollment Number" />
+
+    <div style="margin: 10px 0;">
+      <label style="color: white; font-size: 14px;">
+        <input type="checkbox" id="rememberMe" />
+        Keep me signed in
+      </label>
+    </div>
+
+    <button onclick="login()">🚀 Login</button>
+    <p id="message"></p>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-app.js";
+    import { getDatabase, ref, get, child } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-database.js";
+
+    const firebaseConfig = {
+      databaseURL: "https://campusconnect-bu-default-rtdb.asia-southeast1.firebasedatabase.app"
+    };
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    window.login = async function () {
+      const email = document.getElementById("email").value.trim();
+      const fullName = document.getElementById("fullName").value.trim();
+      const enrollment = document.getElementById("enrollment").value.trim();
+      const remember = document.getElementById("rememberMe").checked;
+
+      const message = document.getElementById("message");
+
+      if (!email.endsWith("@bennett.edu.in")) {
+        message.innerText = "❌ Only @bennett.edu.in emails are allowed.";
+        return;
+      }
+      if (!fullName || !enrollment) {
+        message.innerText = "⚠️ Please fill all required fields.";
+        return;
+      }
+
+      const userId = email.replace(/@/g, "_").replace(/\./g, "_").replace(/[#$\[\]]/g, "");
+
+      localStorage.setItem("bennett_email", email);
+      localStorage.setItem("userEmail", email);
+      localStorage.setItem("userProfile", JSON.stringify({ name: fullName }));
+
+      if (remember) localStorage.setItem("signedIn", "true");
+
+      message.innerText = "✅ Verifying your profile...";
+
+      try {
+        const snapshot = await get(child(ref(db), `profiles/${userId}`));
+
+        if (snapshot.exists()) {
+          localStorage.setItem("profileCompleted", "true");
+          window.location.href = "index.html";
+        } else {
+          window.location.href = "profile.html";
+        }
+      } catch (err) {
+        console.error("Firebase error:", err);
+        alert("⚠️ Something went wrong while checking your profile.");
+      }
+    };
+  </script>
+</body>
+</html>
